@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "JARVIS - Site Performance Optimizer",
+  "version": "1.0.0",
+  "description": "Intelligent performance optimization for websites. Currently optimized for Hasgeek.com",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess",
+    "webNavigation",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://hasgeek.com/*",
+    "https://www.thesun.co.uk/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://hasgeek.com/*"],
+      "js": ["scripts/hasgeek-patches.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.thesun.co.uk/*"],
+      "js": ["scripts/thesun-patches.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "razorpay_blocker",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}

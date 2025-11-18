@@ -1,0 +1,10 @@
+[
+  {
+    "id": "hasgeek",
+    "script": "scripts/hasgeek-patches.js"
+  },
+  {
+    "id": "thesun",
+    "script": "scripts/thesun-patches.js"
+  }
+]
