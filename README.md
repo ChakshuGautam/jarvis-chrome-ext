@@ -16,11 +16,10 @@ Chrome extension for intelligent site performance optimization.
 
 ## Add New Sites
 
-1. Create `scripts/yoursite-patches.js` with `JARVIS_SITE_CONFIG`
-2. Add entry to `sites.json`
-3. Update `manifest.json` with host permissions and content script
-
-See existing site scripts for examples.
+See [ADDING_SITES.md](ADDING_SITES.md) for detailed guide including:
+- Using Chrome DevTools MCP to analyze sites
+- Creating site scripts with optimizations
+- Testing with Claude Code
 
 ## Debug
 
