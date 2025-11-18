@@ -1,38 +1,73 @@
 # Adding New Sites to JARVIS
 
-Quick guide to add optimization support for a new website.
+Quick guide to add optimization support for a new website using Claude Code.
 
-## Step 1: Analyze the Site with Chrome DevTools MCP
+## Using the Site Analyzer Subagent (Recommended)
 
-Use Claude Code's Chrome DevTools MCP to inspect the site:
+The easiest way to add a new site is to use Claude Code's `site-analyzer` subagent, which automates the entire process.
+
+### Simple Command
 
 ```bash
-# In Claude Code, use these MCP tools:
-mcp__chrome-devtools__new_page          # Open the target site
-mcp__chrome-devtools__take_snapshot     # Get page structure
-mcp__chrome-devtools__list_network_requests  # See what's loading
-mcp__chrome-devtools__list_console_messages  # Check for errors
-mcp__chrome-devtools__evaluate_script   # Test optimizations
+# In Claude Code, just ask:
+"Add support for example.com to JARVIS"
 ```
 
-**Example workflow:**
+The `site-analyzer` subagent will automatically:
+1. Open the site in Chrome DevTools MCP
+2. Analyze network requests and page structure
+3. Identify optimization opportunities
+4. Create the site script with JARVIS_SITE_CONFIG
+5. Update sites.json and manifest.json
+6. Test the implementation
+7. Report performance impact
 
-1. **Open site**: `mcp__chrome-devtools__new_page` with URL
-2. **Inspect structure**: `mcp__chrome-devtools__take_snapshot` to see DOM elements
-3. **Find bloat**: `mcp__chrome-devtools__list_network_requests` to identify:
-   - Large scripts to lazy-load
-   - Ad/tracking scripts to block
-   - Redirect chains to fix
-   - Images/videos to optimize
-4. **Test patches**: `mcp__chrome-devtools__evaluate_script` to verify your optimizations work
-5. **Monitor impact**: `mcp__chrome-devtools__list_console_messages` for errors
+### What the Subagent Does
 
-## Step 2: Create Site Script
+**Site Analysis:**
+- Opens site using `mcp__chrome-devtools__new_page`
+- Takes snapshot using `mcp__chrome-devtools__take_snapshot`
+- Analyzes network requests using `mcp__chrome-devtools__list_network_requests`
+- Identifies large scripts, ads, tracking, redirects, and media
+- Tests patches using `mcp__chrome-devtools__evaluate_script`
+
+**Implementation:**
+- Creates `scripts/{sitename}-patches.js` with proper structure
+- Implements common optimizations (lazy loading, ad blocking, etc.)
+- Updates `sites.json` registry
+- Updates `manifest.json` permissions and content scripts
+- Adds stats tracking and settings integration
+
+**Testing:**
+- Verifies patches in Chrome DevTools
+- Checks console logs for errors
+- Validates network blocking
+- Measures performance impact
+
+### Example Workflow
+
+```bash
+# Add a new site
+You: "Add support for reddit.com to JARVIS"
+
+# The subagent analyzes and implements everything
+# Then provides a summary of optimizations and performance gains
+
+# Update an existing site
+You: "Add video removal feature to The Sun optimization"
+
+# The subagent updates the existing site script
+```
+
+## Manual Process (Alternative)
+
+If you prefer to add sites manually or need custom control:
+
+### 1. Create Site Script
 
 Create `scripts/yoursite-patches.js`:
 
 ```javascript
-// Site configuration for dynamic UI generation
 window.JARVIS_SITE_CONFIG = {
   id: 'yoursite',
   name: 'Your Site Name',
@@ -40,47 +75,26 @@ window.JARVIS_SITE_CONFIG = {
   matches: ['yoursite.com'],
 
   features: [
-    { id: 'blockAds', label: 'Block Ads', emoji: '🚫', default: true },
-    { id: 'lazyImages', label: 'Lazy Load Images', emoji: '🖼️', default: true }
+    { id: 'blockAds', label: 'Block Ads', emoji: '🚫', default: true }
   ],
 
   stats: [
-    { id: 'blockedAds', label: 'Ads Blocked' },
-    { id: 'savedBytes', label: 'Bandwidth Saved',
-      format: (stats) => `~${stats.savedBytes} KB` }
+    { id: 'blockedAds', label: 'Ads Blocked' }
   ]
 };
 
 (async function() {
   'use strict';
-
-  // Load settings
   const settings = await chrome.storage.sync.get({
     enabled: true,
-    blockAds: true,
-    lazyImages: true
+    blockAds: true
   });
 
   if (!settings.enabled) return;
 
-  // Track stats
-  const stats = { blockedAds: 0, savedBytes: 0 };
+  const stats = { blockedAds: 0 };
 
   // Your optimization code here
-  if (settings.blockAds) {
-    // Block ad scripts with MutationObserver
-    const observer = new MutationObserver(mutations => {
-      mutations.forEach(mutation => {
-        mutation.addedNodes.forEach(node => {
-          if (node.tagName === 'SCRIPT' && node.src.includes('ads')) {
-            node.remove();
-            stats.blockedAds++;
-          }
-        });
-      });
-    });
-    observer.observe(document, { childList: true, subtree: true });
-  }
 
   // Send stats to popup
   setInterval(() => {
@@ -91,7 +105,6 @@ window.JARVIS_SITE_CONFIG = {
     });
   }, 1000);
 
-  // Respond to getStats requests
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.action === 'getStats') {
       sendResponse({ stats });
@@ -100,10 +113,9 @@ window.JARVIS_SITE_CONFIG = {
 })();
 ```
 
-## Step 3: Register the Site
+### 2. Register Site
 
 Add to `sites.json`:
-
 ```json
 {
   "id": "yoursite",
@@ -111,31 +123,25 @@ Add to `sites.json`:
 }
 ```
 
-## Step 4: Update Manifest
+### 3. Update Manifest
 
 Add to `manifest.json`:
-
 ```json
 {
-  "host_permissions": [
-    "https://yoursite.com/*"
-  ],
-  "content_scripts": [
-    {
-      "matches": ["https://yoursite.com/*"],
-      "js": ["scripts/yoursite-patches.js"],
-      "run_at": "document_start"
-    }
-  ]
+  "host_permissions": ["https://yoursite.com/*"],
+  "content_scripts": [{
+    "matches": ["https://yoursite.com/*"],
+    "js": ["scripts/yoursite-patches.js"],
+    "run_at": "document_start"
+  }]
 }
 ```
 
-## Step 5: Test
+### 4. Test
 
 1. Reload extension: `chrome://extensions/` → Reload
-2. Visit your site
-3. Open popup → Should show your site config
-4. Right-click popup → Inspect → Check console logs
+2. Visit site and check popup
+3. Inspect console for `[JARVIS]` logs
 
 ## Common Optimizations
 
@@ -144,9 +150,9 @@ Add to `manifest.json`:
 const observer = new MutationObserver(mutations => {
   mutations.forEach(m => {
     m.addedNodes.forEach(node => {
-      if (node.tagName === 'SCRIPT' &&
-          node.src.includes('tracker.com')) {
+      if (node.tagName === 'SCRIPT' && node.src.includes('ads')) {
         node.remove();
+        stats.blockedAds++;
       }
     });
   });
@@ -161,12 +167,7 @@ document.querySelectorAll('img').forEach((img, i) => {
 });
 ```
 
-**Remove Elements:**
-```javascript
-document.querySelectorAll('.ad-container').forEach(el => el.remove());
-```
-
-**Override fetch:**
+**Override Fetch:**
 ```javascript
 const originalFetch = window.fetch;
 window.fetch = function(...args) {
@@ -177,31 +178,9 @@ window.fetch = function(...args) {
 };
 ```
 
-## Using Claude Code for Development
-
-Tell Claude Code:
-
-```
-"Add support for [site.com] to JARVIS extension.
-Use Chrome DevTools MCP to analyze the site and identify:
-1. Large scripts that can be lazy-loaded
-2. Ad/tracking scripts to block
-3. Images/videos to optimize
-
-Then create the site script with JARVIS_SITE_CONFIG."
-```
-
-Claude will:
-1. Use MCP to inspect the site
-2. Identify optimization opportunities
-3. Create the site script
-4. Update manifest and sites.json
-5. Test the implementation
-
 ## Tips
 
+- Use the `site-analyzer` subagent for fastest results
 - Run patches at `document_start` to intercept early
-- Use MutationObserver for dynamic content
 - Always track stats for the popup
 - Test in incognito to avoid cache issues
-- Check console for errors after patches apply
